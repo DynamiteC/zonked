@@ -17,7 +17,7 @@
     "audit:security": "node scripts/audit-security.mjs",
     "check:privacy": "node ../scripts/check-privacy.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "test:scripts": "node --test scripts/"
+    "test:scripts": "node --test \"scripts/*.test.mjs\""
   },
   "dependencies": {
     "react": "^19.3.1",
