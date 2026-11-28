@@ -1,3 +1,4 @@
+import { useEscape } from './useEscape';
 import { useEffect, useRef, useState } from 'react';
 import { CALM } from './copy';
 import { FormFoot } from './FormFrame';
@@ -22,6 +23,19 @@ export const markGuideDone = (storage: StorageLike): void => {
   }
 };
 
+interface DueInput {
+  readonly open: boolean;
+  readonly seen: boolean;
+  readonly onboarding: boolean;
+  /** The person has closed the end card at least once. */
+  readonly endClosed: boolean;
+  readonly endCardShown: boolean;
+  readonly playing: boolean;
+}
+
+/** The guide shows when asked for, or once after the first end card is closed. Never over the end card or the feel check. */
+export const guideDue = (d: DueInput): boolean => d.open || (!d.seen && !d.onboarding && d.endClosed && !d.endCardShown && !d.playing);
+
 interface Props {
   readonly reduced: boolean;
   /** Called for Skip, Done and Escape. The parent saves that the guide is done. */
@@ -36,11 +50,9 @@ export function Guide({ reduced, onClose, onCrew }: Props): React.JSX.Element {
   useEffect(() => box.current?.querySelector<HTMLElement>('h2')?.focus(), [i]);
   const card = CALM.guideCards[i] ?? CALM.guideCards[0];
   const last = i === CALM.guideCards.length - 1;
+  useEscape(onClose);
   const onKey = (e: React.KeyboardEvent): void => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      onClose();
-    } else if (e.key === 'Tab') {
+    if (e.key === 'Tab') {
       const all = Array.from(box.current?.querySelectorAll<HTMLElement>('button') ?? []);
       const at = document.activeElement;
       if (e.shiftKey && (at === all[0] || at === box.current?.querySelector('h2'))) {

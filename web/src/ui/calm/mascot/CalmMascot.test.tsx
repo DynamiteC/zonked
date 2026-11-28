@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EYES } from './eyes';
 import { PROP_NAME } from './props';
 import { blinkGap, seeded } from './useLife';
@@ -11,6 +11,8 @@ import { CalmMascot, type MascotMood } from './index';
 const MOODS: readonly MascotMood[] = ['idle', 'happy', 'sleepy', 'listening', 'breathing', 'focus', 'steering', 'tired', 'done', 'offline', 'error', 'loading'];
 const SIZES = [24, 40, 72, 120, 190, 400] as const;
 const css = readFileSync(join(__dirname, 'mascot.css'), 'utf8');
+// The frame watcher would add a timer of its own (jsdom runs rAF on a timer). It has its own test.
+beforeEach(() => { vi.stubGlobal('requestAnimationFrame', undefined); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 /** Stubs matchMedia so only the listed queries match. */
@@ -75,7 +77,7 @@ describe('CalmMascot', () => {
       unmount();
     }
     for (const size of [72, 120, 200]) {
-      const { container, unmount } = render(<CalmMascot size={size} reducedMotion />);
+      const { container, unmount } = render(<CalmMascot size={size} reducedMotion={false} />);
       expect(container.querySelectorAll('filter')).toHaveLength(1);
       expect(container.querySelectorAll('[filter]')).toHaveLength(1);
       unmount();
@@ -126,7 +128,7 @@ describe('CalmMascot', () => {
     expect(container.querySelectorAll('.cm-eye')).toHaveLength(2);
     expect(container.querySelectorAll('.cm-bar')).toHaveLength(4);
     expect(container.querySelectorAll('.cm-pod')).toHaveLength(2);
-    expect(container.querySelectorAll('polygon.cm-f-mask')).toHaveLength(2);
+    expect(container.querySelectorAll('path.cm-f-mask')).toHaveLength(2);
     expect(container.querySelectorAll('.cm-gem')).toHaveLength(1);
   });
 
@@ -221,5 +223,36 @@ describe('CalmMascot', () => {
     expect(el.classList.contains('cm-paused')).toBe(false);
     unmount();
     expect(del.mock.calls.some(([t]) => t === 'visibilitychange')).toBe(true);
+  });
+});
+
+describe('CalmMascot low power path', () => {
+  const draw = (): number => {
+    const { container, unmount } = render(<CalmMascot size={200} reducedMotion={false} />);
+    const n = container.querySelectorAll('filter').length;
+    unmount();
+    return n;
+  };
+  const media = (match: (q: string) => boolean): void => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: match(q), media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('skips the paint filter under reduced motion', () => {
+    const { container } = render(<CalmMascot size={200} reducedMotion />);
+    expect(container.querySelectorAll('filter')).toHaveLength(0);
+  });
+  it('skips the paint filter when reduced data is asked for', () => {
+    media((q) => q.includes('reduced-data'));
+    expect(draw()).toBe(0);
+  });
+  it('skips the paint filter on low memory or few cores, and keeps it otherwise', () => {
+    media(() => false);
+    vi.stubGlobal('navigator', { deviceMemory: 8, hardwareConcurrency: 8 });
+    expect(draw()).toBe(1);
+    vi.stubGlobal('navigator', { deviceMemory: 1, hardwareConcurrency: 8 });
+    expect(draw()).toBe(0);
+    vi.stubGlobal('navigator', { deviceMemory: 8, hardwareConcurrency: 2 });
+    expect(draw()).toBe(0);
   });
 });

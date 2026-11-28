@@ -1,7 +1,11 @@
+import { useEscape } from './useEscape';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PlayerSnapshot } from '../../app/player';
 import { CALM } from './copy';
+import { UX } from './copy-ux';
+import { UNTIL_STOP_MIN } from './TimerChips';
 import type { FeelAnswer } from './data';
+import { CalmCardAction } from './CalmCardAction';
 
 /** A session shorter than this ends without a card, so quick toggles and previews stay quiet. */
 export const END_CARD_MIN_SEC = 60;
@@ -71,16 +75,20 @@ function FeelRow({ onFeel }: { readonly onFeel: (a: FeelAnswer) => void }): Reac
 export function EndCard({ info, onAgain, onClose, firstRun = false, onFeel }: Props): React.JSX.Element {
   const again = useRef<HTMLButtonElement>(null);
   useEffect(() => again.current?.focus(), []);
+  useEscape(onClose);
   return (
-    <div className="c-overlay" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <div className="c-overlay">
       <div className="c-dialog c-end" role="dialog" aria-modal="true" aria-labelledby="c-end-title" data-testid="end-card">
         <h2 id="c-end-title" className="c-h1">
           {CALM.endTitle}
         </h2>
         <p>{CALM.endLine(info.name, info.minutes)}</p>
         <p className="c-muted">{CALM.endNote}</p>
+        {info.minutes >= UNTIL_STOP_MIN - 5 && <p data-testid="rest-line">{UX.restLine}</p>}
         {onFeel !== undefined && <FeelRow onFeel={onFeel} />}
         {firstRun && <p className="c-note" data-testid="first-run-note">{CALM.studioNote}</p>}
+        {firstRun && <p className="c-muted" data-testid="home-screen-line">{UX.doneCard.addHome}</p>}
+        <CalmCardAction info={{ name: info.name, minutes: info.minutes }} />
         <div className="c-actions">
           <button ref={again} type="button" className="c-btn c-primary" data-testid="end-again" onClick={onAgain}>
             {CALM.playAgain}

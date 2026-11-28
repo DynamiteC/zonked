@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// MOCKED: the audio engine is a stub in this file. Real output is read by verify:e2e (web/scripts/e2e-core-checks.mjs).
 import { act, cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioEngine, EngineStatus } from '../../audio/types';
@@ -63,6 +64,11 @@ describe('player: options only when needed', () => {
     expect(screen.getByRole('button', { name: 'Sleep fade' })).toBeTruthy();
     expect(screen.getByLabelText(CALM.natureBlend)).toBeTruthy();
     expect(screen.queryByLabelText(CALM.natureLevel)).toBeNull();
+    const labels = Array.from(sheet.querySelectorAll('[data-testid="rf-tick"]')).map((n) => n.textContent);
+    expect(labels).toEqual(['More beats', 'Even', 'More nature']);
+    const chip = screen.getByRole('button', { name: 'Sleep fade' });
+    fireEvent.click(chip);
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('closes on Escape and returns focus to Options', async () => {

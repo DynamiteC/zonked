@@ -383,7 +383,7 @@ Build artifact sizes on this branch (from `web/dist/assets` after `npm run build
 | DNS rebinding to the bridge | Spoofing, Information disclosure | Attacker page resolves its domain to 127.0.0.1 and reads `/state` | Host allow-list (`localhost:<port>`, `127.0.0.1:<port>`) returns 403 otherwise. Origin allow-list. Read-only GET API. | State contents (score, targets) are low sensitivity. Any local process can still connect. |
 | Malicious `.sbg` file | Tampering, Denial of service | Oversize, huge event count, long lines, ReDoS, values beyond hearing bounds | 256 KB, 500 events, 512 chars, anchored linear regexes, never executed, clamp with warnings, three clamp layers | Loud-but-bounded content is still possible within 0.85 gain. User controls headphone volume. |
 | Hostile state file | Tampering, Elevation | Another local process or a prompt-injected agent writes `.zonked-state.json` | 64 KB cap, strict schema, fresh object (no prototype pollution), `sbg` limits, client re-validation, agents told text is data, bridge never executes anything | A same-user process can still steer the sound within bounds. |
-| CSP and COEP bypass or breakage | Tampering, Denial of service | Injected script, third-party embed, missing isolation | `script-src 'self' 'wasm-unsafe-eval'`, no inline scripts, `object-src 'none'`, `frame-ancestors 'none'`, COOP same-origin, COEP require-corp, static audit on every build | `style-src 'unsafe-inline'` is allowed for React style props (project decision), so CSS injection is not blocked. Without isolation the app falls back to `postMessage`. |
+| CSP and COEP bypass or breakage | Tampering, Denial of service | Injected script, third-party embed, missing isolation | `script-src 'self' 'wasm-unsafe-eval'`, no inline scripts, `object-src 'none'`, `frame-ancestors 'none'`, COOP same-origin, COEP require-corp, static audit on every build | `style-src 'self'` has no inline allowance (React sets styles through the CSSOM, which it permits), so injected style text is blocked. Without isolation the app falls back to `postMessage`. |
 | Supply chain | Tampering | Malicious npm or cargo package | Bridge has zero runtime dependencies, dsp-core has zero crates, lockfiles committed, no remote scripts or CDNs, `legacy/` never imported | Dev-time tooling (Vite, TypeScript, Playwright, the host CLI, pptxgenjs) is trusted at build time. |
 | Hearing safety | Harm | Extreme frequency, gain, NaN, step changes | Carrier 20 to 1500, beat 0.5 to 40, gain at most 0.85, limiter at 0.95, 2 s start ramp, 0.3 s stop ramp, smoothing, safety gate with headphone and not-a-medical-device notice | Sustained listening at high system volume is the user's choice. Not a medical device. |
 | Photosensitivity | Harm | Fast flashing mascot or pacer | `visibleHz` caps at 3 Hz, Reduce motion option and `prefers-reduced-motion`, pacer flips every few seconds | Not clinically validated. |
@@ -590,7 +590,7 @@ Stage contours (`contour(shape, m, a, b, ret)`, with `r = min(5, max(1, 0.15 m))
 
 ### 17.2 Counts (computed by running the generator)
 
-Method: a throwaway script in the scratch directory bundled `web/src/catalog/build.ts` with `web/node_modules/.bin/esbuild` and ran it with Node. The numbers satisfy `catalog.test.ts` (at least 210 templates, at least 15 per category, 21 Android and 3 Gnaural seeds, unique ids).
+Method: a throwaway script in the scratch directory bundled `web/src/catalog/build.ts` with `web/node_modules/.bin/esbuild` and ran it with Node. The numbers satisfy `catalog.test.ts` (at least 210 templates, at least 15 per category, 24 original seeds, unique ids).
 
 | Category | Prefix | Archetypes | Generated | Seeds | Total |
 |---|---|---|---|---|---|
@@ -664,7 +664,7 @@ Time of day table `TOD`:
 
 Tiers guarantee at least `limit` (default 5) results: tier 1 is situation matches that are not flagged under high sensitivity (the flag is only set under high), tier 2 drops the situation requirement, tier 3 is everything. The first tier with enough entries wins. Picks that do not match the situation then carry the reason "Filters relaxed: too few exact matches, so close alternatives are included." Every recommendation carries the template's `reasonTemplate` (`{minutes}` replaced) plus one reason per term.
 
-Computed example (headphones, 30 minutes, evening, medium sensitivity): `adhd-focus` gives android-adhd-cycle 87, focus-flow-ramp-01 87, focus-alpha-beta-01 86; `cant-sleep` gives sleep-onset-delta-01 89, lucid-dream-drift-01 88; `meditate` gives meditation-alpha-sit-04 92; `quick-reset` gives healing-sunrise-lift-03 92.
+Computed example (headphones, 30 minutes, evening, medium sensitivity): `adhd-focus` gives seed-steady-blocks 87, focus-flow-ramp-01 87, focus-alpha-beta-01 86; `cant-sleep` gives sleep-onset-delta-01 89, lucid-dream-drift-01 88; `meditate` gives meditation-alpha-sit-04 92; `quick-reset` gives healing-sunrise-lift-03 92.
 
 Device detection (`ui/device.ts`) classifies the default `audiooutput` label with regular expressions (Bluetooth, headphones, speaker). It is read only and never requests a permission, so labels are often empty and the result is `unknown`.
 

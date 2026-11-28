@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// MOCKED: the audio engine is a stub in this file. Real output is read by verify:e2e (web/scripts/e2e-core-checks.mjs).
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioEngine, EngineStatus } from '../../audio/types';
@@ -51,12 +52,11 @@ describe('walk 2 fixes', () => {
     expect(screen.getByText('Alpha one').closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it('the safety notice states the numeric limits and keeps every plain line', () => {
+  it('the safety notice states the volume cap in plain words and keeps every plain line', () => {
     render(<SafetyNotice onAccept={() => undefined} />);
     const t = screen.getByTestId('safety-limits').textContent ?? '';
-    expect(t).toMatch(/20 to 1500 Hz/);
-    expect(t).toMatch(/40 Hz/);
-    expect(t).toMatch(/capped/);
+    expect(t).not.toMatch(/Hz/);
+    expect(t).toMatch(/volume cap/);
     for (const l of CALM.safetyLines) expect(screen.getByText(l)).toBeTruthy();
   });
 
@@ -74,8 +74,8 @@ describe('walk 2 fixes', () => {
     await act(async () => fireEvent.click(await screen.findByTestId('today-play')));
     const nav = screen.getByRole('navigation', { name: 'Main' });
     fireEvent.click(within(nav).getByRole('button', { name: CALM.nav[0] }));
-    expect(screen.queryByRole('group', { name: 'Now playing' })).not.toBeNull();
+    expect(screen.queryByRole('region', { name: 'Now playing' })).not.toBeNull();
     fireEvent.click(within(nav).getByRole('button', { name: CALM.nav[2] }));
-    expect(screen.queryByRole('group', { name: 'Now playing' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Now playing' })).toBeNull();
   });
 });
