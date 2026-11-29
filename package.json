@@ -8,6 +8,6 @@
     "demo:crew": "node scripts/demo-crew.mjs",
     "check:chars": "node scripts/check-chars.mjs",
     "check:sizes": "node scripts/check-sizes.mjs",
-    "test:scripts": "node --test scripts/"
+    "test:scripts": "node --test \"scripts/*.test.mjs\""
   }
 }

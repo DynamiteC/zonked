@@ -38,7 +38,7 @@ Guide read on 2026-11-28 against `app/app.json` at the commit that adds this fil
 | 21 | Install script non-interactive and idempotent | pass | The app declares no setup or lifecycle script |
 | 22 | `onUninstall` cleans outside the app folder | pass | Nothing is created outside `~/.kiro/crew/apps/zonked/`. The backend memory file lives in the app data folder, which the platform keeps by default |
 | 23 | README explains the app, how to use it, and the trust step | pass | `app/README.md`, section "Turn it on": trust the app when you enable it |
-| 24 | Manifest rules test | pass | `node --test app/backend/test` (see the gate numbers in `README.md`) |
+| 24 | Manifest rules test | pass | `node --test "app/backend/test/*.test.mjs"` (see the gate numbers in `README.md`) |
 | 25 | No remote calls at run time | pass | `npm --prefix web run audit:security` and `check:privacy` in the gates. The backend binds the loopback address only. The page CSP allows only its own origin |
 | 26 | Third-party code is off by default: app tells users to trust it | pass | Same README section. Without trust the sound player works and the agents and tools stay off |
 | 27 | Installs and enables cleanly from a local clone | todo | Needs a real Kiro Crew host. Steps are in `docs/OWNER-TEST.md`, part B |
